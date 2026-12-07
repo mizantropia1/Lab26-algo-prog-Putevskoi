@@ -4,52 +4,54 @@ using System.Text;
 
 string dataDirectory = "data";
 string inputPath = Path.Combine(dataDirectory, "scores.txt");
+string reportPath = Path.Combine(dataDirectory, "report.txt");
+string historyPath = Path.Combine(dataDirectory, "history.txt");
 
-Console.WriteLine($"Рабочая папка: {Directory.GetCurrentDirectory()}");
-Console.WriteLine($"Полный путь к файлу: {Path.GetFullPath(inputPath)}");
+// переменная для самостоятельного(1 вариант)
+string validScoresPath = Path.Combine(dataDirectory, "valid-scores.txt");
 
-Directory.CreateDirectory(dataDirectory);
-Console.WriteLine(File.Exists(inputPath));
+try {
+    Directory.CreateDirectory(dataDirectory);
+    Console.WriteLine($"Входной файл: {Path.GetFullPath(inputPath)}");
 
+    if (!File.Exists(inputPath)) {
+        Console.WriteLine("Входной файл не найден или недоступен");
+        return;
+    }
 
+    string[] lines = File.ReadAllLines(inputPath, Encoding.UTF8);
+    
+    List<int> scores = ParseScores(lines);
+    int skipped = lines.Length - scores.Count;
+    
+    List<string> report = BuildReport(scores, skipped);
 
-string notePath = Path.Combine("data", "note.txt");
-Directory.CreateDirectory("data");
+    File.WriteAllLines(reportPath, report, Encoding.UTF8);
 
-File.WriteAllText(notePath, "Привет, файл!", Encoding.UTF8);
-string text = File.ReadAllText(notePath, Encoding.UTF8);
-Console.WriteLine(text);
+    string historyEntry = $"Сохранено: {scores.Count}; пропущено: {skipped}; сумма: {SumScores(scores)}";
+    File.AppendAllText(historyPath, historyEntry + Environment.NewLine, Encoding.UTF8);
 
+// вызов метода для самостоятельного(1 вариант)
+    SaveValidScores(validScoresPath, scores);
+    
+    foreach (string line in report) {
+        Console.WriteLine(line);
+    }
 
-
-string journalPath = Path.Combine("data", "journal.txt");
-
-File.WriteAllText(journalPath, "Первый запуск" + Environment.NewLine, Encoding.UTF8);
-File.AppendAllText(journalPath, "Второй запуск" + Environment.NewLine, Encoding.UTF8);
-
-Console.Write(File.ReadAllText(journalPath, Encoding.UTF8));
-
-
-
-string historyExamplePath = Path.Combine("data", "history-example.txt");
-
-File.WriteAllText(historyExamplePath, "Запись 1" + Environment.NewLine, Encoding.UTF8);
-File.AppendAllText(historyExamplePath, "Запись 2" + Environment.NewLine, Encoding.UTF8);
-
-Console.Write(File.ReadAllText(historyExamplePath, Encoding.UTF8));
-
-
-
-string linesPath = Path.Combine("data", "lines-example.txt");
-string[] sourceLines = { "80", "90", "70" };
-
-File.WriteAllLines(linesPath, sourceLines, Encoding.UTF8);
-string[] loadedLines = File.ReadAllLines(linesPath, Encoding.UTF8);
-
-Console.WriteLine($"Строк: {loadedLines.Length}");
-foreach (string line in loadedLines) {
-    Console.WriteLine(line);
+    Console.WriteLine($"Отчёт сохранён: {Path.GetFullPath(reportPath)}");
+    Console.WriteLine($"История дополнена: {Path.GetFullPath(historyPath)}");
+    Console.WriteLine($"Корректные результаты сохранены: {Path.GetFullPath(validScoresPath)}");
 }
+catch (FileNotFoundException) {
+    Console.WriteLine("Файл для чтения не найден");
+}
+catch (UnauthorizedAccessException) {
+    Console.WriteLine("Нет доступа к файлу или папке");
+}
+catch (IOException) {
+    Console.WriteLine("Ошибка чтения или записи файла");
+}
+
 
 
 
@@ -67,26 +69,54 @@ List<int> ParseScores(string[] lines) {
 
 
 
-string[] testLines = { "80", "abc", "101", "90", "", "70", "2147483648" };
-List<int> parsedScores = ParseScores(testLines);
+int SumScores(List<int> scores) {
+    int sum = 0;
 
-Console.WriteLine($"Принято: {parsedScores.Count}");
-Console.WriteLine($"Пропущено: {testLines.Length - parsedScores.Count}");
-
-
-
-string missingPath = Path.Combine("data", "missing-example.txt");
-
-try {
-    string missingText = File.ReadAllText(missingPath, Encoding.UTF8);
-    Console.WriteLine(missingText);
+    for (int i = 0; i < scores.Count; i++)
+    {
+        sum += scores[i];
+    }
+    return sum;
 }
-catch (FileNotFoundException) {
-    Console.WriteLine("Файл не найден");
+
+
+
+List<string> BuildReport(List<int> scores, int skipped) {
+    List<string> report = new List<string>();
+
+    report.Add($"Сохранено результатов: {scores.Count}");
+    report.Add($"Пропущено строк: {skipped}");
+    report.Add($"Сумма: {SumScores(scores)}");
+
+    if (scores.Count > 0) {
+        double average = (double)SumScores(scores) / scores.Count;
+        report.Add($"Среднее: {average}");
+    } else {
+        report.Add("Среднее не вычисляется: список пуст");
+    }
+
+    report.Add("Результаты:");
+
+    if (scores.Count == 0) {
+        report.Add("Список пуст");
+    } else {
+        for (int i = 0; i < scores.Count; i++) {
+            report.Add(scores[i].ToString());
+        }
+    }
+
+    return report;
 }
-catch (UnauthorizedAccessException) {
-    Console.WriteLine("Нет доступа к файлу или папке");
-}
-catch (IOException) {
-    Console.WriteLine("Ошибка чтения или записи файла");
+
+
+
+// метод для самостоятельного(1 вариант)
+void SaveValidScores(string path, List<int> scores) {
+    List<string> validLines = new List<string>();
+
+    for (int i = 0; i < scores.Count; i++) {
+        validLines.Add(scores[i].ToString());
+    }
+
+    File.WriteAllLines(path, validLines, Encoding.UTF8);
 }
